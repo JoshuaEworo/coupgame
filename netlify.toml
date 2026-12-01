@@ -1,0 +1,21 @@
+# Netlify builds the page into dist/ and runs the online-rooms server from
+# netlify/server/index.mjs for every /api/* request (including the WebSocket).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[server]
+  path = "/api/*"
+  size = "small"
+
+  # Keep one instance so every player in a room talks to the same server.
+  [server.scale]
+    max = 1
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"

@@ -1,0 +1,19 @@
+{
+  "name": "coupgame",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Coup fan game: practice against bots or play online rooms with friends.",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && node scripts/serve-local.mjs",
+    "dev": "netlify dev",
+    "test": "node tests/server.test.mjs",
+    "deploy": "netlify deploy --prod"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "ws": "^8.23.1"
+  }
+}
