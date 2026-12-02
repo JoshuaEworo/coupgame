@@ -393,6 +393,7 @@ body.game-over .win-panel{top:50%!important;transform:translate(-50%,-50%)!impor
 .btn-stack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1}
 .btn-stack small{font:600 10px/1 Arial,Helvetica,sans-serif;letter-spacing:.8px;color:#231b1dbb;text-transform:none}
 @media (max-width:540px) and (orientation:portrait){.btn-stack small{font-size:9px}}
+.lose-cue b{color:var(--ivory);font-weight:700;letter-spacing:1.4px}.rt-head .lose-more{display:block;margin-top:4px;font-size:10px;letter-spacing:.6px;text-transform:none;color:#cdb6be}.rt-head .response-context:has(.lose-more){flex-direction:column;align-items:center;text-align:center;gap:0}
 </style></head><body><div id="fallback"></div><div id="stage" aria-hidden="true"></div><div id="vignette"></div><div id="grain"></div><header class="hud-header"><a href="#" class="brand" id="brand" aria-label="Coup home"><span class="brand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 4 3 5-6 5 6 4-3-2 12H5L3 7Zm3 9h12v1H6Z"/></svg></span>COUP<small>POWER IS A BLUFF.</small></a><div class="top-controls"><span id="connection" class="net-state">2–6 players</span><button id="sound" class="icon-btn" title="Sound" aria-label="Sound"></button><button id="fullscreen" class="icon-btn" title="Fullscreen" aria-label="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button><button id="rules" class="icon-btn" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3v1"/></svg></button><button id="leave" class="icon-btn hide" title="Leave table" aria-label="Leave table"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6m5-12 4 4-4 4M9 12h10"/></svg></button></div></header><main id="app"></main><div id="effects" aria-hidden="true"></div><div id="table-announcer" class="sr-only" role="status" aria-live="polite"></div><div id="tooltip-root"></div><div id="modal-root"></div><div id="toast" role="status" aria-live="polite"></div><script>'use strict';
 /*@include game/engine.cjs*/
 
@@ -814,7 +815,11 @@ function responseHTML(){
   const card=V.players.find(p=>p.id===me.id).cards.find(c=>c.alive&&c.role===f.role),refund=f.context==='action'&&a?.action==='assassinate';
   return `<div class="response-tray">${trayHead(`${esc(nameOf(f.challenger))} challenges your ${f.role}`)}<div class="reaction-row">${card?tile('rt-show',`id="prove-card" data-card="${card.id}" aria-keyshortcuts="S"`,artIcon(f.role),'Show',f.role):''}${tile('rt-concede'+(card?'':' lethal'),'id="concede" aria-keyshortcuts="X"','✕','Concede',refund?'−1 card · +3 back':'−1 card')}</div></div>`;
  }
- if(f.kind==='lose'&&mine)return `<div class="response-tray quiet">${trayHead('<span class="lose-cue">Tap a card to lose it</span>')}</div>`;
+ if(f.kind==='lose'&&mine){
+  // Say why this card is lost: a second loss in one assassination is legal, but only makes sense if the player can see the cause.
+  const why={'The challenge failed.':'Wrong call','The claim was not proven.':'Bluff caught','The assassination succeeds.':'Assassinated','A coup cannot be stopped.':'Couped'}[f.reason]||'';
+  const more=f.reason==='The challenge failed.'&&a?.action==='assassinate'&&a.target===me.id&&livesOf(me.id)>1?'<span class="lose-more">The assassination still goes ahead</span>':'';
+  return `<div class="response-tray quiet">${trayHead(`<span class="lose-cue">${why?`<b>${why}</b> · `:''}Tap a card to lose it</span>${more}`)}</div>`;}
  if(f.kind==='exchange'&&mine)return `<div class="response-tray quiet">${trayHead(`Keep ${f.keep}<span class="pips">${Array.from({length:f.keep},(_,i)=>`<i class="${i<selected.size?'on':''}"></i>`).join('')}</span>`)}</div>`;
  if(f.kind==='over')return '';
  const wait=waitingText();
