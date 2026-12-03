@@ -7,7 +7,7 @@ const SFX=(()=>{
  let ctx=null,master,verb,noiseBuffer;
  const lastPlayed=new Map(),R=(a,b)=>a+Math.random()*(b-a);
  // Mix levels, set by measuring each sound: frequent sounds sit low, big moments land.
- const LEVEL={card:2,deal:1.1,coin:2.2,steal:3.2,assassinate:1.6,declare:1.2,challenge:1.7,proven:1.6,block:1.3,bluff:1.4,turn:1.1,shuffle:1.4};
+ const LEVEL={card:2,deal:1.1,coin:1.7,steal:3.2,assassinate:1.6,declare:1.2,challenge:1.7,proven:1.6,block:1.3,bluff:1.4,turn:1.1,shuffle:1.4};
  let level=1;
 
  function init(){
@@ -61,6 +61,24 @@ const SFX=(()=>{
  function metal(t,freq,{ratios=[1,2.32,4.25,6.63],gains=[1,.5,.28,.16],decay=.4,gain=.12,send=.25,pan=0}={}){
   ratios.forEach((r,i)=>tone(t,freq*r*R(.997,1.003),decay*Math.pow(.62,i),{gain:gain*gains[i],attack:.001,send,pan}));
  }
+ // One coin-on-coin contact.
+ function clink(t,f,strength,pan){
+  noise(t,.007,{type:'bandpass',freq:R(4800,7000),q:.7,gain:.27*strength,attack:.0004,send:.02,pan}); // click
+  noise(t,.025,{type:'bandpass',freq:R(950,1350),q:1.6,gain:.1*strength,attack:.0006,send:.02,pan});  // knock of the pile
+  const modes=[1,1.47,2.09,2.56,3.07,3.81,4.49,5.27];
+  modes.forEach((r,i)=>tone(t,f*r*R(.985,1.015),.11*Math.pow(.8,i)*strength+.02,{gain:.05*strength*Math.pow(.78,i),attack:.0006,send:.05,pan}));
+  fm(t,f*1.93,{ratio:1.414,index:2.6,decay:.07*strength+.015,gain:.045*strength,pan});
+ }
+ // Frequency modulation: a quick, metallic, inharmonic clang.
+ function fm(t,freq,{ratio=1.4,index=2,decay=.1,gain=.05,send=.05,pan=0}={}){
+  const car=ctx.createOscillator(),mod=ctx.createOscillator(),depth=ctx.createGain(),env=ctx.createGain();
+  car.frequency.value=freq;mod.frequency.value=freq*ratio;
+  depth.gain.setValueAtTime(freq*ratio*index,t);depth.gain.exponentialRampToValueAtTime(1,t+decay);
+  mod.connect(depth);depth.connect(car.frequency);
+  envelope(env.gain,t,.0006,1,decay);
+  car.connect(env);env.connect(bus(t,{gain,send,pan}));
+  car.start(t);mod.start(t);car.stop(t+decay+.05);mod.stop(t+decay+.05);
+ }
  // A soft bell for musical cues.
  function bell(t,freq,{gain=.1,decay=1.1,send=.45,pan=0}={}){
   tone(t,freq,decay,{gain,attack:.003,send,pan});
@@ -78,16 +96,18 @@ const SFX=(()=>{
   },
   deal(t,count=6){for(let i=0;i<Math.min(count,10);i++)S.card(t+i*R(.075,.1),{pan:(i%2?.35:-.35)*R(.5,1),soft:.85});},
   shuffle(t){for(let i=0;i<14;i++)noise(t+i*R(.018,.03),.025,{freq:R(3500,5200),q:1.2,gain:.12,attack:.001,send:.06,pan:R(-.3,.3)});S.card(t+.42,{soft:.7});},
-  // Coins: each clink is a small piece of metal hitting the stack.
+  // Coins: metal landing on metal. A hard click, a dense and quickly damped ring (many
+  // clashing modes plus FM grit, not clean sines, which is what made it sound like glass),
+  // then a small rattle as the coin settles. Very little room echo.
   coin(t,count=1){
    for(let i=0;i<Math.max(1,Math.min(count,3));i++){
-    const at=t+i*.065,f=R(2650,3150);
-    metal(at,f,{gain:.075,decay:R(.28,.38),send:.18,pan:R(-.2,.2)});
-    noise(at,.012,{type:'highpass',freq:6000,gain:.09,attack:.0005,send:.02});
-    if(Math.random()<.55)metal(at+R(.03,.05),f*R(1.06,1.12),{gain:.03,decay:.18,send:.15});
+    const at=t+i*.065,f=R(1750,2150),pan=R(-.2,.2);
+    clink(at,f,1,pan);
+    clink(at+R(.016,.026),f*R(1.03,1.08),.38,pan);   // settles: chk-
+    if(Math.random()<.7)clink(at+R(.042,.06),f*R(.96,1.02),.16,pan); // -ink
    }
   },
-  // Your move: a warm two-note chime.
+  // Your move: a warm two-note chime.  // Your move: a warm two-note chime.
   turn(t){bell(t,659.25,{gain:.09,decay:1});bell(t+.11,987.77,{gain:.075,decay:1.2});},
   // Someone declares an action: a card slapped onto the felt.
   declare(t,{pan=0}={}){
